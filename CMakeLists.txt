@@ -53,13 +53,13 @@ set_target_properties(mqtt-dashboard PROPERTIES WIN32_EXECUTABLE ON)
 if(PACKAGE_APP)
   if(APPLE)
     set_target_properties(mqtt-dashboard PROPERTIES
-      OUTPUT_NAME "MQTT Dashboard"
+      OUTPUT_NAME MQTT-Dashboard
       MACOSX_BUNDLE ON
       MACOSX_BUNDLE_BUNDLE_NAME "MQTT Dashboard"
       MACOSX_BUNDLE_GUI_IDENTIFIER io.github.j0uni.mqtt-dashboard
       MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
       MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION})
-    set(notices "MQTT Dashboard.app/Contents/Resources/licenses")
+    set(notices MQTT-Dashboard.app/Contents/Resources/licenses)
   else()
     set(notices licenses)
   endif()

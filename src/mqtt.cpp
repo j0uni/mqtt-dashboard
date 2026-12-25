@@ -26,10 +26,10 @@ QByteArray frame(QByteArray data, int opcode = 2) {
     if (n < 126)
         result += char(128 + n);
     else if (n <= 65535) {
-        result += char(254);
+        result += '\xfe';
         result += pairBytes(quint16(n));
     } else {
-        result += char(255);
+        result += '\xff';
         for (int shift = 56; shift >= 0; shift -= 8)
             result += char((quint64(n) >> shift) & 255);
     }

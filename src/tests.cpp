@@ -501,9 +501,10 @@ class Checks final : public QObject {
         QVERIFY(directory.isValid());
         const auto certPath = directory.filePath("server.pem"), keyPath = directory.filePath("server.key");
         QProcess gen(this);
-        gen.start("openssl", {"req", "-x509", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=localhost",
-                              "-addext", "subjectAltName=IP:127.0.0.1,DNS:localhost", "-days", "1", "-keyout",
-                              keyPath, "-out", certPath});
+        gen.start("openssl",
+                  {"req", "-x509", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=localhost", "-addext",
+                   "subjectAltName=IP:127.0.0.1,DNS:localhost", "-addext", "extendedKeyUsage=serverAuth",
+                   "-days", "1", "-keyout", keyPath, "-out", certPath});
         QVERIFY(gen.waitForFinished(7000));
         QCOMPARE(gen.exitCode(), 0);
         QFile pem(certPath), key(keyPath);
@@ -525,11 +526,15 @@ class Checks final : public QObject {
         QVERIFY(!c.online());
         p.ca = certPath;
         c.start(p);
-        QTRY_VERIFY_WITH_TIMEOUT(server.hasPendingConnections() || failures.size() > 1, 3000);
-        QVERIFY2(server.hasPendingConnections(), qPrintable(failures.last().at(0).toString()));
-        auto peer = server.nextPendingConnection();
-        QVERIFY(peer);
-        QTRY_VERIFY(peer->bytesAvailable() > 0);
+        // The refused connection may still be queued, so look for the one that sends something.
+        QTcpSocket *peer = nullptr;
+        const auto greeted = [&] {
+            while (auto next = server.nextPendingConnection())
+                peer = next;
+            return peer && peer->bytesAvailable() > 0;
+        };
+        QTRY_VERIFY_WITH_TIMEOUT(greeted() || failures.size() > 1, 5000);
+        QVERIFY2(greeted(), qPrintable(failures.last().at(0).toString()));
         peer->write(QByteArray::fromHex("20020000"));
         QTRY_VERIFY(c.online());
         c.stop();

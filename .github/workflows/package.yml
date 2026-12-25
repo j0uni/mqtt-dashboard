@@ -39,15 +39,16 @@ jobs:
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPACKAGE_APP=ON ${{ matrix.flags }}
           cmake --build build --config Release --parallel --target mqtt-dashboard
-          cmake --install build --config Release --prefix MQTT-Dashboard
+          cmake --install build --config Release --prefix "$(pwd -W 2>/dev/null || pwd)/MQTT-Dashboard"
       - name: Pack
         run: |
           case "$RUNNER_OS" in
             macOS)
               app="MQTT-Dashboard/MQTT Dashboard.app"
+              mv MQTT-Dashboard/MQTT-Dashboard.app "$app"
               codesign --force --deep --sign - "$app"
               codesign --verify --deep --strict "$app"
-              lipo -archs "$app/Contents/MacOS/MQTT Dashboard"
+              lipo -archs "$app/Contents/MacOS/MQTT-Dashboard"
               ditto -c -k --keepParent "$app" MQTT-Dashboard-${{ matrix.name }}.zip ;;
             Linux) tar -czf MQTT-Dashboard-${{ matrix.name }}.tar.gz MQTT-Dashboard ;;
             Windows) 7z a -bso0 MQTT-Dashboard-${{ matrix.name }}.zip MQTT-Dashboard ;;
@@ -83,7 +84,7 @@ jobs:
           case "$RUNNER_OS" in
             macOS)
               ditto -x -k MQTT-Dashboard-*.zip .
-              "MQTT Dashboard.app/Contents/MacOS/MQTT Dashboard" --screenshot start.png ;;
+              "MQTT Dashboard.app/Contents/MacOS/MQTT-Dashboard" --screenshot start.png ;;
             Linux)
               sudo apt-get update -q && sudo apt-get install -qy xvfb libxcb-cursor0 libxkbcommon-x11-0
               tar -xzf MQTT-Dashboard-*.tar.gz

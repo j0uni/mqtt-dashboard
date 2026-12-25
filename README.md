@@ -18,16 +18,34 @@ hobby projects, written in C++20 with Qt 6.
 - MQTT 3.1.1 over TCP or WebSocket, with optional TLS, a custom certificate authority and client
   certificates
 
-## Requirements
+## Download
+
+Get the latest version from [Releases](https://github.com/j0uni/mqtt-dashboard/releases). Qt is included.
+
+| System | File | To start |
+|---|---|---|
+| macOS 12 or later, Apple Silicon and Intel | `MQTT-Dashboard-macos-universal.zip` | Unpack and move **MQTT Dashboard** to Applications |
+| Linux, 64-bit Intel or AMD | `MQTT-Dashboard-linux-x64.tar.gz` | Unpack and run `MQTT-Dashboard/bin/mqtt-dashboard` |
+| Windows 10 or later, 64-bit | `MQTT-Dashboard-windows-x64.zip` | Unpack and run `mqtt-dashboard.exe` in `MQTT-Dashboard\bin` |
+
+The downloads are not signed with a paid developer certificate, so the system warns the first time:
+
+- **macOS:** open the app once, then go to **System Settings → Privacy & Security** and choose **Open
+  Anyway**.
+- **Windows:** choose **More info**, then **Run anyway**.
+
+On Linux, install `libxcb-cursor0` and `libxkbcommon-x11-0` if the application does not start.
+
+## Building from source
+
+You need:
 
 - CMake 3.25 or later and a C++20 compiler
 - Qt 6.8 or later (Widgets, Network and Test)
 - The `openssl` command, used only by the tests
 
-Development and testing happen on macOS with Apple Silicon. The code has Linux and Windows branches,
-but those platforms have not been built or tested.
-
-## Build and run
+Every change is built and tested on macOS, Linux and Windows. Daily use has been on macOS with Apple
+Silicon only.
 
 On macOS with [Homebrew](https://brew.sh):
 
@@ -96,6 +114,9 @@ first.
   saved and the password is kept until you quit.
 - Memory use is bounded: 8 MiB per message, 50,000 topics and groups, 192 MiB of encoded history,
   32 dashboard cards with 500 messages each, and 250,000 messages while paused.
+- The macOS download uses Apple's TLS, which accepts a broker certificate only if it is meant for servers
+  (`extendedKeyUsage=serverAuth`) and valid for at most 825 days. Certificates you made yourself may need
+  to be remade.
 - Only the first 64 KB of a message is shown. Copying gives all of it.
 - A topic's history is also limited to 20,000 encoded bytes, so large messages leave fewer entries.
 - Keychain access, client certificates and external brokers are not covered by the automated tests.
