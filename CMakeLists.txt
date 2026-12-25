@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(MqttDashboard VERSION 1.0.0 DESCRIPTION "Desktop MQTT client" LANGUAGES CXX)
+project(MqttDashboard VERSION 1.0.1 DESCRIPTION "Desktop MQTT client" LANGUAGES CXX)
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
@@ -25,12 +25,20 @@ if(APPLE)
   set(CMAKE_OBJCXX_STANDARD 20)
   set(CMAKE_OBJCXX_EXTENSIONS OFF)
 endif()
+# macOS icons have an empty margin around them; elsewhere the icon fills its whole square.
+if(APPLE)
+  set(window_icon packaging/icon/icon-macos.png)
+else()
+  set(window_icon packaging/icon/icon.png)
+endif()
+set_source_files_properties(${window_icon} PROPERTIES QT_RESOURCE_ALIAS icon.png)
 function(client target entry)
   qt_add_executable(${target} ${entry}
     src/core.cpp src/core.h src/mqtt.cpp src/mqtt.h src/theme.cpp src/theme.h src/charts.cpp src/charts.h
     src/command.cpp src/command.h src/topic_view.cpp src/topic_view.h src/setup.cpp src/setup.h
     src/window.cpp src/live.cpp src/window.h)
   set_target_properties(${target} PROPERTIES MACOSX_BUNDLE OFF)
+  qt_add_resources(${target} icon PREFIX / FILES ${window_icon})
   target_link_libraries(${target} PRIVATE Qt6::Widgets Qt6::Network)
   if(APPLE)
     target_sources(${target} PRIVATE src/keychain.mm)
@@ -50,10 +58,17 @@ function(client target entry)
 endfunction()
 client(mqtt-dashboard src/main.cpp)
 set_target_properties(mqtt-dashboard PROPERTIES WIN32_EXECUTABLE ON)
+if(WIN32)
+  target_sources(mqtt-dashboard PRIVATE packaging/icon/mqtt-dashboard.rc)
+endif()
 if(PACKAGE_APP)
   if(APPLE)
+    set(bundle_icon packaging/icon/mqtt-dashboard.icns)
+    target_sources(mqtt-dashboard PRIVATE ${bundle_icon})
+    set_source_files_properties(${bundle_icon} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
     set_target_properties(mqtt-dashboard PROPERTIES
       OUTPUT_NAME MQTT-Dashboard
+      MACOSX_BUNDLE_ICON_FILE mqtt-dashboard.icns
       MACOSX_BUNDLE ON
       MACOSX_BUNDLE_BUNDLE_NAME "MQTT Dashboard"
       MACOSX_BUNDLE_GUI_IDENTIFIER io.github.j0uni.mqtt-dashboard

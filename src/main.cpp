@@ -25,6 +25,7 @@ int main(int argc, char **argv) {
     QApplication application(argc, argv);
     application.setOrganizationName("MQTT Dashboard");
     application.setApplicationName("MQTT Dashboard");
+    application.setWindowIcon(QIcon(":/icon.png"));
     application.setStyle("Fusion");
     const auto args = application.arguments();
     const auto index = args.indexOf("--screenshot");

@@ -70,6 +70,10 @@ class Checks final : public QObject {
     };
   private slots:
     void initTestCase() { QApplication::setStyle("Fusion"); }
+    void windowIcon() {
+        const QIcon icon(":/icon.png");
+        QVERIFY(!icon.pixmap(32).isNull());
+    }
     void model() {
         QVERIFY(!validTopic("test/#"));
         QVERIFY(!validTopic(""));
