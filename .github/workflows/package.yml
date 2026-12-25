@@ -1,0 +1,121 @@
+name: Packages
+
+# Builds the downloads. A version tag also publishes them as a draft release.
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: [CMakeLists.txt, "packaging/**", .github/workflows/package.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, name: macos-universal, flags: '-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0' }
+          - { os: ubuntu-22.04, name: linux-x64 }
+          - { os: windows-2022, name: windows-x64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install system libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -qy libgl1-mesa-dev libxkbcommon-x11-0 libxcb-cursor0
+      - name: Install Qt
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        with:
+          version: 6.8.3
+          cache: true
+      - name: Build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPACKAGE_APP=ON ${{ matrix.flags }}
+          cmake --build build --config Release --parallel --target mqtt-dashboard
+          cmake --install build --config Release --prefix MQTT-Dashboard
+      - name: Pack
+        run: |
+          case "$RUNNER_OS" in
+            macOS)
+              app="MQTT-Dashboard/MQTT Dashboard.app"
+              codesign --force --deep --sign - "$app"
+              codesign --verify --deep --strict "$app"
+              lipo -archs "$app/Contents/MacOS/MQTT Dashboard"
+              ditto -c -k --keepParent "$app" MQTT-Dashboard-${{ matrix.name }}.zip ;;
+            Linux) tar -czf MQTT-Dashboard-${{ matrix.name }}.tar.gz MQTT-Dashboard ;;
+            Windows) 7z a -bso0 MQTT-Dashboard-${{ matrix.name }}.zip MQTT-Dashboard ;;
+          esac
+          ls -l MQTT-Dashboard-*.*
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: MQTT-Dashboard-${{ matrix.name }}.*
+          if-no-files-found: error
+
+  # Starts each download on a machine without Qt or build tools set up for it.
+  start:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, name: macos-universal }
+          - { os: ubuntu-24.04, name: linux-x64 }
+          - { os: windows-2025, name: windows-x64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ matrix.name }}
+      - name: Start and take a picture
+        run: |
+          case "$RUNNER_OS" in
+            macOS)
+              ditto -x -k MQTT-Dashboard-*.zip .
+              "MQTT Dashboard.app/Contents/MacOS/MQTT Dashboard" --screenshot start.png ;;
+            Linux)
+              sudo apt-get update -q && sudo apt-get install -qy xvfb libxcb-cursor0 libxkbcommon-x11-0
+              tar -xzf MQTT-Dashboard-*.tar.gz
+              xvfb-run -a MQTT-Dashboard/bin/mqtt-dashboard --screenshot start.png ;;
+            Windows)
+              7z x -bso0 MQTT-Dashboard-*.zip
+              MQTT-Dashboard/bin/mqtt-dashboard.exe --screenshot start.png ;;
+          esac
+          test -s start.png
+      - uses: actions/upload-artifact@v7
+        with:
+          name: started-${{ matrix.name }}
+          path: start.png
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: start
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: "{linux,windows}-x64"
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: macos-universal
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -f start.png
+          sha256sum MQTT-Dashboard-* | tee SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" MQTT-Dashboard-* SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --draft --title "MQTT Dashboard ${GITHUB_REF_NAME#v}" --generate-notes

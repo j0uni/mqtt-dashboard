@@ -1,0 +1,12 @@
+MQTT Dashboard downloads include the Qt libraries, version 6.8.3, unmodified.
+
+Qt is copyright The Qt Company Ltd. and other contributors. It is used here under the GNU Lesser
+General Public License version 3 (LGPL-3.0.txt), which adds permissions to the GNU General Public
+License version 3 (GPL-3.0.txt). MQTT Dashboard itself is under the MIT License.
+
+Qt source code:    https://download.qt.io/archive/qt/6.8/6.8.3/
+Third-party parts: https://doc.qt.io/qt-6.8/licenses-used-in-qt.html
+
+Qt is linked dynamically. You may replace the Qt libraries in this package with your own compatible
+build. The source code and build instructions of MQTT Dashboard are at
+https://github.com/j0uni/mqtt-dashboard

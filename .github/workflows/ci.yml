@@ -9,16 +9,26 @@ permissions:
   contents: read
 
 jobs:
-  macos:
-    runs-on: macos-15
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-22.04, windows-2022]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+      - name: Install system libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -qy libgl1-mesa-dev libxkbcommon-x11-0 libxcb-cursor0
       - name: Install Qt
-        run: brew install qtbase
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        with:
+          version: 6.8.3
+          cache: true
       - name: Build
         run: |
-          cmake -S . -B build -DWARNINGS_AS_ERRORS=ON
-          cmake --build build --parallel
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DWARNINGS_AS_ERRORS=ON
+          cmake --build build --config Release --parallel
       - name: Test
-        run: ctest --test-dir build --parallel 4 --output-on-failure
+        run: ctest --test-dir build -C Release --parallel 2 --output-on-failure

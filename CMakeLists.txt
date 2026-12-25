@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(MqttDashboard VERSION 1.0 DESCRIPTION "Desktop MQTT client" LANGUAGES CXX)
+project(MqttDashboard VERSION 1.0.0 DESCRIPTION "Desktop MQTT client" LANGUAGES CXX)
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
@@ -12,6 +12,7 @@ foreach(configuration DEBUG RELEASE MINSIZEREL RELWITHDEBINFO ${CMAKE_CONFIGURAT
   set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_${configuration} ${CMAKE_BINARY_DIR}/bin)
 endforeach()
 option(ENABLE_SANITIZERS "Use AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+option(PACKAGE_APP "Install the application together with the Qt libraries it needs" OFF)
 option(WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 if(APPLE AND EXISTS "/opt/homebrew/opt/qtbase/lib/cmake/Qt6")
   list(APPEND CMAKE_PREFIX_PATH "/opt/homebrew/opt/qtbase")
@@ -48,6 +49,32 @@ function(client target entry)
   endif()
 endfunction()
 client(mqtt-dashboard src/main.cpp)
+set_target_properties(mqtt-dashboard PROPERTIES WIN32_EXECUTABLE ON)
+if(PACKAGE_APP)
+  if(APPLE)
+    set_target_properties(mqtt-dashboard PROPERTIES
+      OUTPUT_NAME "MQTT Dashboard"
+      MACOSX_BUNDLE ON
+      MACOSX_BUNDLE_BUNDLE_NAME "MQTT Dashboard"
+      MACOSX_BUNDLE_GUI_IDENTIFIER io.github.j0uni.mqtt-dashboard
+      MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
+      MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION})
+    set(notices "MQTT Dashboard.app/Contents/Resources/licenses")
+  else()
+    set(notices licenses)
+  endif()
+  install(FILES LICENSE THIRD_PARTY_NOTICES.md packaging/QT-NOTICE.txt packaging/LGPL-3.0.txt
+                packaging/GPL-3.0.txt DESTINATION ${notices})
+  install(TARGETS mqtt-dashboard BUNDLE DESTINATION . RUNTIME DESTINATION bin)
+  if(MSVC)
+    # The Visual C++ libraries travel with the application, so nothing else has to be installed.
+    set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION bin)
+    include(InstallRequiredSystemLibraries)
+  endif()
+  qt_generate_deploy_app_script(TARGET mqtt-dashboard OUTPUT_SCRIPT deploy_script
+                                NO_UNSUPPORTED_PLATFORM_ERROR NO_TRANSLATIONS)
+  install(SCRIPT ${deploy_script})
+endif()
 enable_testing()
 client(mqtt-dashboard-tests src/tests.cpp)
 target_link_libraries(mqtt-dashboard-tests PRIVATE Qt6::Test)
