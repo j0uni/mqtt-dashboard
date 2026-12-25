@@ -34,8 +34,12 @@ The downloads are not signed with a paid developer certificate, so the system wa
   Anyway**.
 - **Windows:** choose **More info**, then **Run anyway**.
 
-If the application does not start on Linux, install these: `libopengl0`, `libxcb-cursor0` and
-`libxkbcommon-x11-0` (names in Debian and Ubuntu).
+If the application does not start on Debian or Ubuntu, install the system libraries it uses:
+
+```bash
+sudo apt install libegl1 libgl1 libopengl0 libgbm1 libfontconfig1 libdbus-1-3 \
+  libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xkb1 libxkbcommon-x11-0
+```
 
 ## Building from source
 

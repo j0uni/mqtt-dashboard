@@ -86,8 +86,12 @@ jobs:
               ditto -x -k MQTT-Dashboard-*.zip .
               "MQTT Dashboard.app/Contents/MacOS/MQTT-Dashboard" --screenshot start.png ;;
             Linux)
-              sudo apt-get update -q && sudo apt-get install -qy xvfb libopengl0 libxcb-cursor0 libxkbcommon-x11-0
+              sudo apt-get update -q && sudo apt-get install -qy xvfb \
+                libegl1 libgl1 libopengl0 libgbm1 libfontconfig1 libdbus-1-3 \
+                libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xkb1 libxkbcommon-x11-0
               tar -xzf MQTT-Dashboard-*.tar.gz
+              missing=$(find MQTT-Dashboard -type f \( -name '*.so*' -o -path '*/bin/*' \) -exec ldd {} + | grep 'not found' | sort -u || true)
+              if [ -n "$missing" ]; then echo "$missing"; exit 1; fi
               xvfb-run -a MQTT-Dashboard/bin/mqtt-dashboard --screenshot start.png ;;
             Windows)
               7z x -bso0 MQTT-Dashboard-*.zip
