@@ -7,6 +7,8 @@ License version 3 (GPL-3.0.txt). MQTT Dashboard itself is under the MIT License.
 Qt source code:    https://download.qt.io/archive/qt/6.8/6.8.3/
 Third-party parts: https://doc.qt.io/qt-6.8/licenses-used-in-qt.html
 
+The Linux download also includes the ICU libraries from the same Qt release (Unicode License).
+
 Qt is linked dynamically. You may replace the Qt libraries in this package with your own compatible
 build. The source code and build instructions of MQTT Dashboard are at
 https://github.com/j0uni/mqtt-dashboard

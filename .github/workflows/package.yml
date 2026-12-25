@@ -21,7 +21,7 @@ jobs:
           - { os: ubuntu-22.04, name: linux-x64 }
           - { os: windows-2022, name: windows-x64 }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 20
     defaults:
       run:
         shell: bash
@@ -38,7 +38,7 @@ jobs:
       - name: Build
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPACKAGE_APP=ON ${{ matrix.flags }}
-          cmake --build build --config Release --parallel --target mqtt-dashboard
+          cmake --build build --config Release --parallel 4 --target mqtt-dashboard
           cmake --install build --config Release --prefix "$(pwd -W 2>/dev/null || pwd)/MQTT-Dashboard"
       - name: Pack
         run: |
@@ -86,7 +86,7 @@ jobs:
               ditto -x -k MQTT-Dashboard-*.zip .
               "MQTT Dashboard.app/Contents/MacOS/MQTT-Dashboard" --screenshot start.png ;;
             Linux)
-              sudo apt-get update -q && sudo apt-get install -qy xvfb libxcb-cursor0 libxkbcommon-x11-0
+              sudo apt-get update -q && sudo apt-get install -qy xvfb libopengl0 libxcb-cursor0 libxkbcommon-x11-0
               tar -xzf MQTT-Dashboard-*.tar.gz
               xvfb-run -a MQTT-Dashboard/bin/mqtt-dashboard --screenshot start.png ;;
             Windows)

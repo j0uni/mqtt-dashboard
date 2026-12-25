@@ -34,7 +34,8 @@ The downloads are not signed with a paid developer certificate, so the system wa
   Anyway**.
 - **Windows:** choose **More info**, then **Run anyway**.
 
-On Linux, install `libxcb-cursor0` and `libxkbcommon-x11-0` if the application does not start.
+If the application does not start on Linux, install these: `libopengl0`, `libxcb-cursor0` and
+`libxkbcommon-x11-0` (names in Debian and Ubuntu).
 
 ## Building from source
 
@@ -54,7 +55,7 @@ brew install cmake qtbase
 git clone https://github.com/j0uni/mqtt-dashboard.git
 cd mqtt-dashboard
 cmake -S . -B build
-cmake --build build --parallel
+cmake --build build --parallel 4
 build/bin/mqtt-dashboard
 ```
 
