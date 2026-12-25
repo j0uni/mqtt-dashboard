@@ -1,0 +1,19 @@
+# Build output
+/build*/
+/cmake-build-*/
+CMakeUserPresets.json
+compile_commands.json
+
+# Editors and operating systems
+.idea/
+.vscode/
+.cache/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# Local settings and keys
+.env
+*.pem
+*.key
